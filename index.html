@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Direct Line Sales Terminal</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- 1. ОСНОВА --- */
+        body {
+            background-color: #050505;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            color: #e0e0e0;
+            font-family: 'JetBrains Mono', monospace;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* СТРОГО БЕЗ СКРОЛЛА */
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- 2. ШАПКА --- */
+        header {
+            flex: 0 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 15px;
+            height: 7vh; 
+            background: #000;
+            border-bottom: 2px solid #333;
+            z-index: 10;
+            gap: 20px;
+        }
+
+        .brand {
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 3vh;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            white-space: nowrap;
+        }
+
+        .header-ticker-container {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 1px solid #222;
+            border-right: 1px solid #222;
+            mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+            -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+        }
+
+        .ticker-text {
+            white-space: nowrap;
+            padding-left: 100%;
+            animation: ticker 35s linear infinite;
+            font-size: 1.8vh;
+            color: #00ff9d;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        @keyframes ticker { to { transform: translate3d(-100%, 0, 0); } }
+
+        .header-right {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .timer-box {
+            font-size: 1.5vh;
+            color: #ff003c; 
+            border: 1px solid #ff003c;
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-weight: 700;
+            background: rgba(255, 0, 60, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+        
+        .timer-icon { animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+        #status { font-size: 1.2vh; color: #555; white-space: nowrap; }
+
+        /* --- 3. ТАБЛИЦА (АВТО-РАЗМЕР) --- */
+        .table-container {
+            flex: 1 1 auto; /* Занимает всё оставшееся место */
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 5px 10px;
+        }
+
+        table { 
+            width: 100%; 
+            height: 100%; 
+            border-collapse: separate; 
+            border-spacing: 0 4px;
+            table-layout: fixed; 
+        }
+        
+        thead { flex: 0 0 auto; display: table-header-group; }
+        
+        thead th {
+            text-align: left; padding: 0 5px; 
+            height: 5vh;
+            color: #666; font-size: 1.6vh;
+            text-transform: uppercase;
+            border-bottom: 2px solid #333; vertical-align: middle;
+            letter-spacing: 1px;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        
+        /* Выравнивание заголовков */
+        thead th:first-child { padding-left: 0; text-align: center; }
+        thead th:nth-child(2) { padding-left: 10px; }
+
+        tbody { display: table-row-group; }
+
+        tbody tr { 
+            background: #111; border: 1px solid #222; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            /* Высота задается JS */
+        }
+        tr.sleeping { opacity: 0.3; filter: grayscale(100%); }
+
+        td {
+            padding: 0 5px; vertical-align: middle;
+            border-top: 1px solid #222; border-bottom: 1px solid #222;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        td:first-child { border-left: 1px solid #1a1a1a; border-top-left-radius: 4px; border-bottom-left-radius: 4px;}
+        td:last-child { border-right: 1px solid #1a1a1a; border-top-right-radius: 4px; border-bottom-right-radius: 4px;}
+
+        /* --- КОЛОНКИ --- */
+        .rank-col { 
+            width: 40px; text-align: center !important; padding: 0 !important;
+            font-weight: 800; color: #444; 
+        }
+        
+        .manager-col { 
+            width: 25%; padding-left: 10px !important; text-align: left;
+            font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: 1px; 
+        }
+
+        .tests-col { width: 25%; }
+        .payments-col { width: 30%; }
+        .total-col { width: auto; }
+
+        /* Цвета рангов */
+        .rank-gold { color: #ffd700; text-shadow: 0 0 15px rgba(255, 215, 0, 0.5); }
+        .rank-silver { color: #e0e0e0; text-shadow: 0 0 10px rgba(224, 224, 224, 0.4); }
+        .rank-bronze { color: #cd7f32; text-shadow: 0 0 10px rgba(205, 127, 50, 0.4); }
+
+        /* --- ЧИПСЫ И СКРОЛЛ --- */
+        .marquee-cell-wrapper {
+            position: relative; overflow: hidden; width: 100%; height: 100%;
+            display: flex; align-items: center; max-width: 100%;
+            mask-image: linear-gradient(90deg, #000 85%, transparent 100%);
+            -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent 100%);
+        }
+        .count-badge-container {
+            z-index: 5; background-color: #111; padding-right: 10px;
+            box-shadow: 5px 0 10px #111; display: flex; align-items: center; height: 100%; margin-right: 5px;
+        }
+        .count-badge {
+            display: inline-block; padding: 2px 6px; border-radius: 3px;
+            background: #333; color: #fff; font-size: 0.7em; font-weight: 800; border: 1px solid #555;
+        }
+        .marquee-track { display: flex; white-space: nowrap; align-items: center; animation: scroll-cell 20s linear infinite; }
+        @keyframes scroll-cell {
+            0% { transform: translateX(0); } 15% { transform: translateX(0); } 100% { transform: translateX(-50%); }
+        }
+
+        .deal-badge {
+            display: inline-flex; justify-content: center; align-items: center;
+            padding: 3px 6px; margin-right: 4px; border-radius: 3px;
+            font-weight: 700; font-size: 0.85em; letter-spacing: 0.5px; height: 1.6em;
+        }
+        
+        .badge-payment { background: rgba(0, 255, 157, 0.1); border: 1px solid rgba(0, 255, 157, 0.3); color: #00ff9d; }
+        .badge-payment.high-value { background: rgba(255, 215, 0, 0.15); border: 1px solid rgba(255, 215, 0, 0.5); color: #ffd700; box-shadow: 0 0 10px rgba(255, 215, 0, 0.1); }
+        .badge-test { background: rgba(0, 224, 255, 0.08); border: 1px solid rgba(0, 224, 255, 0.2); color: #00e0ff; }
+
+        .total-number { font-weight: 800; color: #fff; text-align: right; margin-bottom: 2px; display: block; letter-spacing: -1px; }
+        .progress-bg { background: #222; height: 5px; width: 100%; border-radius: 2px; }
+        .progress-fill { height: 100%; width: 0%; transition: width 1s ease-out; box-shadow: 0 0 8px currentColor; border-radius: 2px; }
+        .bar-gold { background: #ffd700; color: #ffd700; }
+        .bar-default { background: #00ff9d; color: #00ff9d; }
+        .bar-silver { background: #e0e0e0; color: #e0e0e0; }
+        .bar-bronze { background: #cd7f32; color: #cd7f32; }
+
+        @keyframes pop-up-flash {
+            0% { transform: scale(1.02); background-color: #00ff9d; box-shadow: 0 0 30px #00ff9d; z-index: 10; }
+            10% { background-color: rgba(0, 255, 157, 0.8); }
+            100% { transform: scale(1); background-color: #111; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        }
+        .row-updated { position: relative; animation: pop-up-flash 2.5s cubic-bezier(0.25, 1, 0.5, 1); }
+
+        #sound-btn {
+            position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+            background: #ff003c; color: white; border: none; padding: 15px 30px;
+            cursor: pointer; z-index: 1000; font-family: inherit; font-weight: bold;
+            font-size: 16px; border-radius: 30px; box-shadow: 0 0 20px rgba(255,0,60,0.5);
+            display: block; 
+        }
+    </style>
+</head>
+<body>
+    <button id="sound-btn" onclick="enableAudio()">🔴 ВКЛЮЧИТЬ ЗВУК</button>
+    <audio id="audio-money" src="money.mp3" preload="auto"></audio>
+
+    <header>
+        <div class="brand">
+            DIRECT LINE <span style="font-size:0.5em; opacity:0.5; border:1px solid #555; padding:2px 6px; border-radius:4px;">V25</span>
+        </div>
+        
+        <div class="header-ticker-container">
+            <div class="ticker-text">
+                ПРОДАЖИ: ОТКРЫТЫ  ///  ЦЕЛЬ: БОЛЬШИЕ ЧЕКИ  ///  ПРОДОЛЖАЙ ДЕЙСТВОВАТЬ  ///  ПРОДАЖИ НА ВВЕРХ ▲
+            </div>
+        </div>
+        
+        <div class="header-right">
+            <div class="timer-box" id="countdown">
+                <span class="timer-icon">⏳</span> ...
+            </div>
+            <div id="status">INIT...</div>
+        </div>
+    </header>
+
+    <div class="table-container">
+        <table id="board">
+            <thead>
+                <tr>
+                    <th class="rank-col">#</th>
+                    <th class="manager-col">Менеджер</th>
+                    <th class="tests-col">Тесты (Pipeline)</th>
+                    <th class="payments-col">Оплаты (Closed)</th>
+                    <th class="total-col" style="text-align:right">Score</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <script>
+        // --- НАСТРОЙКИ ---
+        const API_URL = 'http://localhost:5000/api/sales'; 
+        const DATA_FETCH_INTERVAL = 3000;
+
+        let audioEnabled = false;
+        let previousScores = {};      
+        let previousLeader = "";
+
+        function enableAudio() {
+            const audio = document.getElementById('audio-money');
+            audio.play().then(() => {
+                audio.pause();
+                audio.currentTime = 0;
+                audioEnabled = true;
+                document.getElementById('sound-btn').style.display = 'none';
+            }).catch(e => console.log("Audio error", e));
+        }
+
+        function updateTimer() {
+            const now = new Date();
+            const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+            endOfMonth.setHours(23, 59, 59, 999);
+            const diff = endOfMonth - now;
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            document.getElementById('countdown').innerHTML = `<span class="timer-icon">⏳</span> ${days}д ${hours}ч`;
+        }
+        setInterval(updateTimer, 60000);
+        updateTimer();
+
+        // --- УМНЫЕ ФУНКЦИИ (ДИНАМИЧЕСКИЙ ШРИФТ) ---
+        function getDynamicStyles(rowCount) {
+            let rowHeightPercent = 100 / Math.max(rowCount, 1);
+            let fontSizeName = 2.4; 
+            let fontSizeNum = 2.0;
+            let fontSizeRank = 2.5;
+
+            if (rowCount > 10) {
+                fontSizeName = 2.0;
+                fontSizeNum = 1.6;
+                fontSizeRank = 2.0;
+            }
+            if (rowCount > 15) {
+                fontSizeName = 1.6;
+                fontSizeNum = 1.4;
+                fontSizeRank = 1.8;
+            }
+            if (rowCount > 20) {
+                fontSizeName = 1.3;
+                fontSizeNum = 1.1;
+                fontSizeRank = 1.3;
+            }
+
+            return {
+                rowHeight: `height: calc(100% / ${rowCount});`, 
+                fontStyle: `
+                    .manager-col { font-size: ${fontSizeName}vh !important; }
+                    .tests-col, .payments-col { font-size: ${fontSizeNum}vh !important; }
+                    .total-number { font-size: ${fontSizeRank}vh !important; }
+                    td.rank-col { font-size: ${fontSizeRank}vh !important; }
+                `
+            };
+        }
+
+        const styleSheet = document.createElement("style");
+        document.head.appendChild(styleSheet);
+
+        function createScrollableContent(itemsHtml, itemCount) {
+            if (itemCount <= 6) return itemsHtml; 
+            const countBadge = `<div class="count-badge-container"><div class="count-badge">x${itemCount}</div></div>`;
+            return `
+                <div class="marquee-cell-wrapper">
+                    ${countBadge}
+                    <div class="marquee-track">
+                        ${itemsHtml}<span style="padding-left: 50px; opacity: 0.3;"> /// </span>${itemsHtml} 
+                    </div>
+                </div>
+            `;
+        }
+
+        function formatDetails(textStr) {
+            if (!textStr || textStr === '-') return '<span style="opacity:0.2">-</span>';
+            const parts = textStr.split(' | ');
+            const badgesHtml = parts.map(part => {
+                let num = parseFloat(part.split('/')[0].replace(/[^0-9.]/g, ''));
+                const styleClass = (num > 99) ? 'badge-payment high-value' : 'badge-payment';
+                return `<div class="deal-badge ${styleClass}">${part}</div>`;
+            }).join('');
+            return createScrollableContent(badgesHtml, parts.length);
+        }
+        
+        function formatTests(textStr) {
+            if (!textStr || textStr === '-' || textStr === '') return '<span style="opacity:0.2">-</span>';
+            let items = textStr.includes('|') ? textStr.split('|').map(s => s.trim()) : textStr.split(' ').filter(s => s.trim().length > 0);
+            const badgesHtml = items.map(item => `<div class="deal-badge badge-test">${item}</div>`).join('');
+            return createScrollableContent(badgesHtml, items.length);
+        }
+
+        async function loadData() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('Server Error');
+                const jsonResponse = await response.json();
+                const rows = jsonResponse.data;
+                const rowCount = rows.length;
+                
+                const styles = getDynamicStyles(rowCount);
+                styleSheet.innerText = styles.fontStyle; 
+
+                const tableBody = document.querySelector('#board tbody');
+                let htmlBuffer = "";
+                let soundNeeded = false;
+                const newScores = {};
+                const currentLeader = rowCount > 0 ? rows[0].manager : "";
+                const maxScore = rowCount > 0 ? rows[0].score : 1;
+
+                rows.forEach((row, index) => {
+                    const rank = index + 1;
+                    const manager = row.manager;
+                    const score = row.score;
+                    newScores[manager] = score;
+
+                    let highlightClass = "";
+                    if (previousScores[manager] !== undefined && score > previousScores[manager]) {
+                        highlightClass = "row-updated";
+                        soundNeeded = true;
+                    }
+
+                    let rankClass = "";
+                    let barClass = "bar-default";
+                    if (rank === 1) { rankClass = "rank-gold"; barClass = "bar-gold"; }
+                    else if (rank === 2) { rankClass = "rank-silver"; barClass = "bar-silver"; }
+                    else if (rank === 3) { rankClass = "rank-bronze"; barClass = "bar-bronze"; }
+
+                    let barWidth = maxScore > 0 ? (score / maxScore) * 100 : 0;
+
+                    htmlBuffer += `
+                        <tr style="${styles.rowHeight}" class="${highlightClass}">
+                            <td class="rank-col ${rankClass}">${rank}</td>
+                            <td class="manager-col">${manager}</td>
+                            <td class="tests-col">${formatTests(row.tests)}</td>
+                            <td class="payments-col">${formatDetails(row.payments)}</td>
+                            <td class="total-col">
+                                <span class="total-number">${score}</span>
+                                <div class="progress-bg">
+                                    <div class="progress-fill ${barClass}" style="width: ${barWidth}%"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                tableBody.innerHTML = htmlBuffer;
+
+                if (soundNeeded && audioEnabled) {
+                    const audio = document.getElementById('audio-money');
+                    audio.currentTime = 0;
+                    audio.play().catch(e => console.log("Audio blocked", e));
+                }
+                previousScores = newScores;
+                previousLeader = currentLeader;
+
+                const now = new Date();
+                document.querySelector('#status').innerText = 'LIVE: ' + now.toLocaleTimeString();
+                document.querySelector('#status').style.color = '#00ff9d';
+
+            } catch (error) {
+                console.error(error);
+                document.querySelector('#status').innerText = 'CONN ERROR';
+                document.querySelector('#status').style.color = 'red';
+            }
+        }
+
+        loadData();
+        setInterval(loadData, DATA_FETCH_INTERVAL); 
+    </script>
+</body>
+</html>
